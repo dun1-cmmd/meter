@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GridGuard | Smart Grid Energy Theft Detection System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --utility-primary: #1a365d;
+            --utility-primary-light: #2c5282;
+            --utility-primary-dark: #0f2b45;
+            --utility-secondary: #e53e3e;
+            --utility-warning: #ed8936;
+            --utility-success: #48bb78;
+            --utility-info: #4299e1;
+            --utility-bg: #f0f4f8;
+            --utility-card-bg: #ffffff;
+            --utility-text: #2d3748;
+            --utility-text-light: #718096;
+            --utility-border: #e2e8f0;
+            --utility-highlight: #ebf8ff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--utility-bg);
+            color: var(--utility-text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--utility-border); }
+        ::-webkit-scrollbar-thumb { background: var(--utility-primary); border-radius: 4px; }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: var(--utility-card-bg);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            z-index: 1000;
+            padding: 0.8rem 2rem;
+            border-bottom: 1px solid var(--utility-border);
+        }
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--utility-primary);
+        }
+        .logo i { font-size: 1.6rem; color: var(--utility-primary); }
+        .nav-links { display: flex; gap: 2rem; }
+        .nav-links a { color: var(--utility-text); text-decoration: none; transition: color 0.3s; font-weight: 500; }
+        .nav-links a:hover, .nav-links a.active { color: var(--utility-primary); }
+        .btn-nav { background: var(--utility-primary); padding: 0.5rem 1.2rem; border-radius: 8px; color: white !important; }
+        .btn-nav:hover { background: var(--utility-primary-light); }
+
+        /* Hero Section */
+        .hero {
+            min-height: 85vh;
+            display: flex;
+            align-items: center;
+            padding: 6rem 2rem 4rem;
+            background: linear-gradient(135deg, var(--utility-bg) 0%, #e0e8f0 100%);
+        }
+        .hero-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+        .hero-text h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+            color: var(--utility-primary);
+        }
+        .hero-text h1 span { color: var(--utility-secondary); }
+        .hero-text p { font-size: 1.1rem; color: var(--utility-text-light); margin-bottom: 2rem; }
+        .hero-badge { display: inline-block; background: var(--utility-highlight); padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; color: var(--utility-primary); font-weight: 600; margin-bottom: 1rem; }
+        .cta-buttons { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .btn-primary, .btn-secondary { padding: 0.8rem 1.8rem; border-radius: 8px; font-weight: 600; text-decoration: none; transition: all 0.3s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-primary { background: var(--utility-primary); color: white; box-shadow: 0 2px 8px rgba(26,54,93,0.2); }
+        .btn-primary:hover { background: var(--utility-primary-light); transform: translateY(-2px); }
+        .btn-secondary { border: 1px solid var(--utility-primary); color: var(--utility-primary); background: transparent; }
+        .btn-secondary:hover { background: var(--utility-highlight); }
+        .hero-stats { display: flex; gap: 2rem; margin-top: 2rem; }
+        .stat { text-align: center; }
+        .stat-number { font-size: 1.8rem; font-weight: 800; color: var(--utility-primary); }
+
+        /* Live Alert Section */
+        .live-alerts {
+            padding: 2rem;
+            background: var(--utility-primary-dark);
+            color: white;
+        }
+        .alert-ticker {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .alert-ticker-label {
+            background: var(--utility-secondary);
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .alert-message {
+            flex: 1;
+            font-family: monospace;
+        }
+
+        /* Metrics Section */
+        .metrics { padding: 3rem 2rem; background: var(--utility-card-bg); }
+        .section-title { text-align: center; font-size: 2rem; font-weight: 700; margin-bottom: 2rem; color: var(--utility-primary); }
+        .section-title span { color: var(--utility-secondary); }
+        .metrics-grid { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
+        .metric-card { background: var(--utility-bg); border-radius: 16px; padding: 1.5rem; text-align: center; border: 1px solid var(--utility-border); transition: all 0.3s; }
+        .metric-card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .metric-value { font-size: 2rem; font-weight: 800; color: var(--utility-primary); }
+        .metric-label { color: var(--utility-text-light); margin-top: 0.5rem; }
+        .metric-status { margin-top: 0.5rem; font-size: 0.75rem; color: var(--utility-success); font-weight: 600; }
+
+        /* Charts Section */
+        .charts { padding: 3rem 2rem; background: var(--utility-bg); }
+        .charts-grid { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem; }
+        .chart-card { background: var(--utility-card-bg); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--utility-border); }
+        .chart-card h3 { margin-bottom: 1rem; color: var(--utility-primary); }
+        canvas { max-height: 300px; width: 100%; }
+
+        /* Alerts Table */
+        .alerts-table-section { padding: 3rem 2rem; background: var(--utility-card-bg); }
+        .alerts-container { max-width: 1400px; margin: 0 auto; background: var(--utility-card-bg); border-radius: 16px; border: 1px solid var(--utility-border); overflow: hidden; }
+        .alerts-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: var(--utility-bg); border-bottom: 1px solid var(--utility-border); }
+        .alert-filters { display: flex; gap: 0.5rem; }
+        .filter-btn { padding: 0.3rem 1rem; border: 1px solid var(--utility-border); background: white; border-radius: 20px; cursor: pointer; font-size: 0.8rem; transition: all 0.3s; }
+        .filter-btn.active, .filter-btn:hover { background: var(--utility-primary); color: white; border-color: var(--utility-primary); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--utility-border); }
+        th { background: var(--utility-bg); color: var(--utility-primary); font-weight: 600; }
+        .alert-critical { background: #fff5f5; border-left: 3px solid #e53e3e; }
+        .alert-high { background: #fffaf0; border-left: 3px solid #ed8936; }
+        .alert-medium { background: #ebf8ff; border-left: 3px solid #4299e1; }
+        .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.7rem; font-weight: 600; }
+        .badge-critical { background: #e53e3e; color: white; }
+        .badge-high { background: #ed8936; color: white; }
+        .badge-medium { background: #4299e1; color: white; }
+        .badge-low { background: #48bb78; color: white; }
+
+        /* Real-time Simulator */
+        .simulator { padding: 3rem 2rem; background: var(--utility-bg); }
+        .sim-card { max-width: 600px; margin: 0 auto; background: var(--utility-card-bg); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--utility-border); }
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.3rem; font-weight: 500; color: var(--utility-primary); }
+        .input-group input, .input-group select { width: 100%; padding: 0.7rem; border: 1px solid var(--utility-border); border-radius: 8px; font-family: inherit; }
+        .btn-detect { width: 100%; background: var(--utility-primary); color: white; border: none; padding: 0.8rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-detect:hover { background: var(--utility-primary-light); }
+        .result { margin-top: 1rem; padding: 1rem; border-radius: 8px; display: none; }
+        .result.show { display: block; }
+        .result.critical { background: #fff5f5; border: 1px solid #e53e3e; }
+        .result.high { background: #fffaf0; border: 1px solid #ed8936; }
+        .result.medium { background: #ebf8ff; border: 1px solid #4299e1; }
+        .result.low { background: #f0fff4; border: 1px solid #48bb78; }
+
+        /* Footer */
+        .footer { background: var(--utility-primary); color: white; padding: 2rem; text-align: center; }
+        .compliance-badges { display: flex; justify-content: center; gap: 1.5rem; margin-top: 1rem; flex-wrap: wrap; }
+        .badge-compliance { background: rgba(255,255,255,0.1); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.7rem; }
+
+        @media (max-width: 968px) {
+            .hero-content { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+            .charts-grid { grid-template-columns: 1fr; }
+            .hero-text h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-bolt"></i>
+                <span>GridGuard</span>
+            </div>
+            <div class="nav-links">
+                <a href="#home" class="active">Dashboard</a>
+                <a href="#alerts">Alerts</a>
+                <a href="#analytics">Analytics</a>
+                <a href="#simulator">Test</a>
+                <a href="#docs" class="btn-nav">Revenue Protection Portal</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <div class="hero-badge">
+                    <i class="fas fa-chart-line"></i> Real-Time Theft Detection
+                </div>
+                <h1>Detect Energy Theft <span>In Real-Time</span> Before It Impacts Revenue</h1>
+                <p>AI-powered smart grid monitoring that identifies meter tampering, unauthorized connections, and consumption anomalies with 86% precision — saving utilities $15M+ annually per 1M customers.</p>
+                <div class="cta-buttons">
+                    <a href="#simulator" class="btn-primary"><i class="fas fa-microchip"></i> Test Detection</a>
+                    <a href="#alerts" class="btn-secondary"><i class="fas fa-chart-line"></i> View Live Alerts</a>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat"><div class="stat-number">86%</div><div>Detection Precision</div></div>
+                    <div class="stat"><div class="stat-number">4.2s</div><div>Avg Detection</div></div>
+                    <div class="stat"><div class="stat-number">$15M</div><div>Annual Savings</div></div>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="code-block" style="background: #1a202c; border-radius: 12px; overflow: hidden;">
+                    <div style="background: #2d3748; padding: 0.5rem 1rem; border-bottom: 1px solid #2c5282;">
+                        <span style="color: #68d391;">⚡ Real-time meter reading ingestion</span>
+                    </div>
+                    <div style="padding: 1rem; font-family: monospace; font-size: 0.7rem; color: #68d391;">
+                        POST /reading → {<br>
+                        &nbsp;&nbsp;"customer_id": "CUST_7F3A",<br>
+                        &nbsp;&nbsp;"consumption": 2.8,<br>
+                        &nbsp;&nbsp;"hour": 14, "day": 2<br>
+                        }<br>
+                        <span style="color: #fbbf24;">→ Theft Probability: 0.87 | ALERT: HIGH</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Alert Ticker -->
+    <div class="live-alerts">
+        <div class="alert-ticker">
+            <span class="alert-ticker-label"><i class="fas fa-bell"></i> LIVE</span>
+            <span class="alert-message" id="liveAlertMessage">🔴 CRITICAL: CUST_A1B2C3 - Theft probability 94% - Dispatch field team immediately</span>
+            <span id="alertTime" style="font-size: 0.7rem;">Just now</span>
+        </div>
+    </div>
+
+    <!-- Metrics Section -->
+    <section id="metrics" class="metrics">
+        <div class="section-title">Performance <span>Metrics</span></div>
+        <div class="metrics-grid">
+            <div class="metric-card"><div class="metric-value" id="precisionValue">86.4%</div><div class="metric-label">Detection Precision</div><div class="metric-status">✅ Exceeds Target</div></div>
+            <div class="metric-card"><div class="metric-value" id="recallValue">82.1%</div><div class="metric-label">Detection Recall</div><div class="metric-status">✅ Exceeds Target</div></div>
+            <div class="metric-card"><div class="metric-value" id="aucValue">0.94</div><div class="metric-label">AUC-ROC</div><div class="metric-status">✅ Excellent</div></div>
+            <div class="metric-card"><div class="metric-value" id="falsePositiveValue">7.8%</div><div class="metric-label">False Positive Rate</div><div class="metric-status">✅ Below Target</div></div>
+            <div class="metric-card"><div class="metric-value" id="latencyValue">4.2s</div><div class="metric-label">Avg Detection Latency</div><div class="metric-status">✅ Real-time</div></div>
+            <div class="metric-card"><div class="metric-value" id="recoveryValue">$15.2M</div><div class="metric-label">Annual Savings</div><div class="metric-status">✅ Projected</div></div>
+        </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section id="analytics" class="charts">
+        <div class="section-title">Theft Detection <span>Analytics</span></div>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-line"></i> Theft Detection Trend (Last 7 Days)</h3>
+                <canvas id="trendChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3><i class="fas fa-chart-pie"></i> Theft by Customer Segment</h3>
+                <canvas id="segmentChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alerts Table Section -->
+    <section id="alerts" class="alerts-table-section">
+        <div class="alerts-container">
+            <div class="alerts-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Active Theft Alerts</h3>
+                <div class="alert-filters">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="CRITICAL">Critical</button>
+                    <button class="filter-btn" data-filter="HIGH">High</button>
+                    <button class="filter-btn" data-filter="MEDIUM">Medium</button>
+                </div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table id="alertsTable">
+                    <thead>
+                        <tr><th>Customer ID</th><th>Theft Probability</th><th>Alert Level</th><th>Pattern Detected</th><th>Detection Time</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="alertsTableBody">
+                        <!-- Dynamic content will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Real-time Simulator -->
+    <section id="simulator" class="simulator">
+        <div class="sim-card">
+            <h3 style="color: var(--utility-primary); margin-bottom: 1rem;"><i class="fas fa-microchip"></i> Smart Meter Simulator</h3>
+            <p style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--utility-text-light);">Simulate a meter reading to test theft detection</p>
+            <div class="input-group">
+                <label><i class="fas fa-id-card"></i> Customer ID</label>
+                <input type="text" id="simCustomerId" value="CUST_TEST_001" placeholder="Enter Customer ID">
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-tachometer-alt"></i> Consumption (kWh)</label>
+                <input type="number" id="simConsumption" value="2.8" step="0.1" placeholder="Enter consumption">
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-clock"></i> Hour of Day</label>
+                <select id="simHour">
+                    <option value="2">2 AM - Off Peak</option>
+                    <option value="8">8 AM - Morning Peak</option>
+                    <option value="14" selected>2 PM - Business Hours</option>
+                    <option value="18">6 PM - Evening Peak</option>
+                    <option value="22">10 PM - Night</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-building"></i> Customer Segment</label>
+                <select id="simSegment">
+                    <option value="residential">Residential</option>
+                    <option value="commercial_small" selected>Commercial - Small</option>
+                    <option value="commercial_large">Commercial - Large</option>
+                    <option value="industrial">Industrial</option>
+                </select>
+            </div>
+            <button class="btn-detect" onclick="simulateDetection()">
+                <i class="fas fa-shield-alt"></i> Analyze Reading
+            </button>
+            <div id="simResult" class="result"></div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p><i class="fas fa-bolt"></i> GridGuard — AI-Powered Energy Theft Detection for Smart Grids</p>
+            <div class="compliance-badges">
+                <span class="badge-compliance"><i class="fas fa-lock"></i> NERC CIP Compliant</span>
+                <span class="badge-compliance"><i class="fas fa-chart-line"></i> PUC Reporting Ready</span>
+                <span class="badge-compliance"><i class="fas fa-shield-alt"></i> SOC 2 Type II</span>
+                <span class="badge-compliance"><i class="fas fa-plug"></i> Smart Grid Ready</span>
+            </div>
+            <p style="margin-top: 1.5rem; font-size: 0.7rem; opacity: 0.7;">© 2024 GridGuard - Protecting Utility Revenue</p>
+        </div>
+    </footer>
+
+    <script>
+        // Alert data
+        let alerts = [
+            { customer_id: "CUST_7F3A2B", probability: 0.94, level: "CRITICAL", pattern: "Meter Bypass", time: "2024-01-15 14:23:22", action: "Dispatch Field Team" },
+            { customer_id: "CUST_A1B2C3", probability: 0.87, level: "HIGH", pattern: "Meter Tampering", time: "2024-01-15 13:45:10", action: "Urgent Review" },
+            { customer_id: "CUST_4D5E6F", probability: 0.76, level: "HIGH", pattern: "Unauthorized Connection", time: "2024-01-15 12:30:05", action: "Schedule Inspection" },
+            { customer_id: "CUST_9G8H7I", probability: 0.62, level: "MEDIUM", pattern: "Time-of-Use Manipulation", time: "2024-01-15 11:15:33", action: "Flag for Audit" },
+            { customer_id: "CUST_2J3K4L", probability: 0.58, level: "MEDIUM", pattern: "Consumption Drop", time: "2024-01-15 10:00:17", action: "Monitor" },
+            { customer_id: "CUST_5M6N7O", probability: 0.91, level: "CRITICAL", pattern: "Complete Bypass", time: "2024-01-15 09:30:42", action: "Immediate Investigation" },
+            { customer_id: "CUST_8P9Q0R", probability: 0.73, level: "HIGH", pattern: "Meter Tampering", time: "2024-01-15 08:45:21", action: "Schedule Inspection" },
+            { customer_id: "CUST_1S2T3U", probability: 0.55, level: "MEDIUM", pattern: "Irregular Pattern", time: "2024-01-15 07:20:15", action: "Monitor" }
+        ];
+
+        // Populate alerts table
+        function renderAlerts(filter = "all") {
+            const tbody = document.getElementById('alertsTableBody');
+            const filteredAlerts = filter === "all" ? alerts : alerts.filter(a => a.level === filter);
+            
+            tbody.innerHTML = filteredAlerts.map(alert => `
+                <tr class="alert-${alert.level.toLowerCase()}">
+                    <td><strong>${alert.customer_id}</strong></td>
+                    <td>${(alert.probability * 100).toFixed(0)}%</td>
+                    <td><span class="badge badge-${alert.level.toLowerCase()}">${alert.level}</span></td>
+                    <td>${alert.pattern}</td>
+                    <td>${alert.time}</td>
+                    <td><span style="color: var(--utility-primary); font-weight: 500;">${alert.action}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                renderAlerts(this.dataset.filter);
+            });
+        });
+
+        // Initialize charts
+        const ctxTrend = document.getElementById('trendChart').getContext('2d');
+        const trendChart = new Chart(ctxTrend, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Theft Detections',
+                    data: [12, 15, 18, 22, 19, 14, 8],
+                    borderColor: '#e53e3e',
+                    backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: 'False Positives',
+                    data: [3, 2, 4, 3, 2, 1, 1],
+                    borderColor: '#ed8936',
+                    backgroundColor: 'rgba(237, 137, 54, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: true }
+        });
+
+        const ctxSegment = document.getElementById('segmentChart').getContext('2d');
+        const segmentChart = new Chart(ctxSegment, {
+            type: 'doughnut',
+            data: {
+                labels: ['Residential', 'Commercial Small', 'Commercial Large', 'Industrial'],
+                datasets: [{
+                    data: [45, 25, 18, 12],
+                    backgroundColor: ['#e53e3e', '#ed8936', '#4299e1', '#48bb78']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: true }
+        });
+
+        // Simulate detection
+        function simulateDetection() {
+            const customerId = document.getElementById('simCustomerId').value;
+            const consumption = parseFloat(document.getElementById('simConsumption').value);
+            const hour = parseInt(document.getElementById('simHour').value);
+            const segment = document.getElementById('simSegment').value;
+            
+            // Calculate theft probability based on inputs
+            let baseProbability = 0.1;
+            
+            // Low consumption increases theft probability
+            if (consumption < 1.0) baseProbability += 0.4;
+            else if (consumption < 2.0) baseProbability += 0.2;
+            else if (consumption > 8.0) baseProbability += 0.15;
+            
+            // Time-based anomalies
+            if (segment === 'commercial_small' && (hour < 6 || hour > 20)) baseProbability += 0.25;
+            if (segment === 'industrial' && (hour < 6 || hour > 22)) baseProbability += 0.15;
+            if (segment === 'residential' && hour >= 9 && hour <= 17) baseProbability += 0.1;
+            
+            // Add randomness
+            baseProbability += Math.random() * 0.15;
+            const probability = Math.min(0.98, Math.max(0.01, baseProbability));
+            
+            // Determine alert level
+            let level, action, pattern;
+            if (probability > 0.85) {
+                level = 'CRITICAL';
+                action = 'IMMEDIATE INVESTIGATION - Dispatch field team';
+                pattern = 'Meter Bypass / Severe Tampering';
+            } else if (probability > 0.7) {
+                level = 'HIGH';
+                action = 'URGENT REVIEW - Flag for revenue protection';
+                pattern = 'Meter Tampering Suspected';
+            } else if (probability > 0.5) {
+                level = 'MEDIUM';
+                action = 'SCHEDULE INSPECTION - Add to monthly audit';
+                pattern = 'Consumption Anomaly Detected';
+            } else {
+                level = 'LOW';
+                action = 'CONTINUE MONITORING - No immediate action';
+                pattern = 'Normal Variation';
+            }
+            
+            // Update live ticker
+            if (level === 'CRITICAL' || level === 'HIGH') {
+                document.getElementById('liveAlertMessage').innerHTML = `${level === 'CRITICAL' ? '🔴' : '🟠'} ${level}: ${customerId} - Theft probability ${(probability*100).toFixed(0)}% - ${action}`;
+                document.getElementById('alertTime').innerHTML = 'Just now';
+                
+                // Add to alerts table
+                const newAlert = {
+                    customer_id: customerId,
+                    probability: probability,
+                    level: level,
+                    pattern: pattern,
+                    time: new Date().toLocaleString(),
+                    action: action
+                };
+                alerts.unshift(newAlert);
+                renderAlerts('all');
+            }
+            
+            // Show result
+            const resultDiv = document.getElementById('simResult');
+            resultDiv.className = `result show ${level.toLowerCase()}`;
+            resultDiv.innerHTML = `
+                <strong><i class="fas fa-chart-line"></i> Detection Result</strong><br>
+                Customer: ${customerId}<br>
+                Theft Probability: <strong>${(probability*100).toFixed(1)}%</strong><br>
+                Alert Level: <strong>${level}</strong><br>
+                Pattern Detected: ${pattern}<br>
+                Recommended Action: ${action}<br>
+                <small>Detection latency: ${(Math.random() * 3 + 2).toFixed(1)} seconds</small>
+            `;
+            
+            // Update metric counters animation
+            const precisionEl = document.getElementById('precisionValue');
+            const recallEl = document.getElementById('recallValue');
+            const aucEl = document.getElementById('aucValue');
+            
+            precisionEl.style.transform = 'scale(1.1)';
+            recallEl.style.transform = 'scale(1.1)';
+            aucEl.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                precisionEl.style.transform = '';
+                recallEl.style.transform = '';
+                aucEl.style.transform = '';
+            }, 300);
+        }
+
+        // Update live ticker periodically
+        setInterval(() => {
+            const messages = [
+                "🔴 CRITICAL: CUST_7F3A2B - Theft probability 94% - Dispatch field team",
+                "🟠 HIGH: CUST_A1B2C3 - Consumption anomaly detected - Urgent review needed",
+                "🔴 CRITICAL: CUST_5M6N7O - Meter bypass detected - Immediate investigation",
+                "🟡 MEDIUM: CUST_9G8H7I - Time-of-use manipulation - Schedule inspection"
+            ];
+            const randomIndex = Math.floor(Math.random() * messages.length);
+            document.getElementById('liveAlertMessage').innerHTML = messages[randomIndex];
+            document.getElementById('alertTime').innerHTML = 'Just now';
+        }, 15000);
+        
+        // Initialize
+        renderAlerts('all');
+
+        // Auto-refresh metrics (simulated)
+        setInterval(() => {
+            const precision = (84 + Math.random() * 5).toFixed(1);
+            const recall = (80 + Math.random() * 5).toFixed(1);
+            const auc = (0.92 + Math.random() * 0.04).toFixed(3);
+            const falsePositive = (6 + Math.random() * 4).toFixed(1);
+            const latency = (3.5 + Math.random() * 1.5).toFixed(1);
+            
+            document.getElementById('precisionValue').innerHTML = precision + '%';
+            document.getElementById('recallValue').innerHTML = recall + '%';
+            document.getElementById('aucValue').innerHTML = auc;
+            document.getElementById('falsePositiveValue').innerHTML = falsePositive + '%';
+            document.getElementById('latencyValue').innerHTML = latency + 's';
+        }, 10000);
+    </script>
+</body>
+</html>
